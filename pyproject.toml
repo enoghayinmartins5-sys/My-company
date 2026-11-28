@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omnicorp"
+version = "1.0.0"
+description = "OMNICORP Ω — a 40,000,000-agent AI company with hierarchy, per-agent brains, continual learning and zero-growth memory."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "OMNICORP" }]
+keywords = ["ai", "multi-agent", "agents", "hierarchy", "memory", "cli", "muse"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[project.scripts]
+omnicorp = "omnicorp.cli:main"
+omni = "omnicorp.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/enoghayinmartins5-sys/My-company"
+
+[tool.setuptools]
+packages = ["omnicorp", "omnicorp.plugins"]
