@@ -70,27 +70,54 @@ def fetch_repo(repo: str, dest: Path) -> Path:
     """
     Get the source tree. Tries `git clone --depth 1` first (respects private
     auth), then the GitHub tarball endpoints.
+
+    A branch can be pinned with `url#branch`; if the default branch does not
+    contain the package, the other branches are tried in turn.
     """
+    branch = None
+    if "#" in repo:
+        repo, branch = repo.split("#", 1)
     owner, name = normalize_repo(repo)
     dest.parent.mkdir(parents=True, exist_ok=True)
     url = f"https://github.com/{owner}/{name}.git"
 
     if shutil.which("git"):
-        proc = subprocess.run(
-            ["git", "clone", "--depth", "1", url, str(dest)],
-            capture_output=True, text=True,
-        )
-        if proc.returncode == 0:
-            _say(f"cloned {url}")
-            return dest
-        _say(f"git clone failed, trying tarball ({proc.stderr.strip()[:80]})")
+        branches = [branch] if branch else [None]
+        for br in branches:
+            cmd = ["git", "clone", "--depth", "1"] + (["-b", br] if br else []) + [url, str(dest)]
+            proc = subprocess.run(cmd, capture_output=True, text=True)
+            if proc.returncode == 0:
+                _say(f"cloned {url}" + (f" ({br})" if br else ""))
+                if (dest / "omnicorp").is_dir() or (dest / "omnicorp").exists():
+                    return dest
+                if branch:
+                    return dest
+                _say("default branch has no omnicorp package, trying other branches")
+                heads = subprocess.run(["git", "ls-remote", "--heads", url],
+                                       capture_output=True, text=True).stdout
+                names = [h.split("refs/heads/")[-1] for h in heads.splitlines() if "refs/heads/" in h]
+                for alt in names:
+                    if shutil.rmtree and dest.exists():
+                        shutil.rmtree(dest)
+                    p2 = subprocess.run(["git", "clone", "--depth", "1", "-b", alt, url, str(dest)],
+                                        capture_output=True, text=True)
+                    if p2.returncode == 0 and (dest / "omnicorp").exists():
+                        _say(f"using branch {alt}")
+                        return dest
+                raise RuntimeError(
+                    f"{owner}/{name} has no omnicorp package on any branch — "
+                    "merge the pull request first, or pass a branch: <url>#<branch>"
+                )
+            _say(f"git clone failed, trying tarball ({proc.stderr.strip()[:80]})")
 
     import io
     import tarfile
 
     for tpl in GITHUB_TARBALLS:
         try:
-            with urllib.request.urlopen(tpl.format(owner=owner, repo=name, branch="main"), timeout=45) as r:
+            with urllib.request.urlopen(
+                tpl.format(owner=owner, repo=name, branch=branch or "main"), timeout=45
+            ) as r:
                 blob = r.read()
         except Exception:
             continue
