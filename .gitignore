@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.omnicorp/
+*.db
+*.db-wal
+*.db-shm
+checkpoint.json
+ledger.jsonl
+build/
+dist/
+*.egg-info/
