@@ -124,7 +124,9 @@ def main(argv=None) -> int:
 
     if args.repo:
         try:
-            rc = install(repo=args.repo, prefix=prefix, shell_hooks=not args.no_shell, local_source=src)
+            # fetch the repo: the embedded payload is only the fallback
+            rc = install(repo=args.repo, prefix=prefix, shell_hooks=not args.no_shell,
+                         local_source=None)
         except Exception as exc:
             print(f"  could not fetch {{args.repo}}: {{exc}}")
             print("  falling back to the embedded payload")
